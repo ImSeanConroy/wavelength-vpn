@@ -9,16 +9,77 @@ import Foundation
 import NetworkExtension
 import Observation
 
-/// Stub so the UI builds. The real logic is added in Milestone 5.
+@MainActor
 @Observable
 final class VPNManager {
     private(set) var status: NEVPNStatus = .invalid
     private(set) var connectedDate: Date?
     var lastError: String?
 
-    func load() async {}
-    func connect(to server: VPNServer) async {}
-    func disconnect() {}
+    @ObservationIgnored private var manager: NETunnelProviderManager?
+    @ObservationIgnored private var statusObserver: NSObjectProtocol?
+
+    private static let tunnelBundleID = "com.yourdomain.Wavelength.tunnel"
+
+    /// Load the existing Wavelength configuration (if any) and start observing status.
+    func load() async {
+        observeStatus()
+        do {
+            manager = try await NETunnelProviderManager.loadAllFromPreferences().first
+            refreshStatus()
+        } catch {
+            lastError = error.localizedDescription
+        }
+    }
+
+    func connect(to server: VPNServer) async {
+        lastError = nil
+        do {
+            _ = try DeviceKey.publicKey()   // ensures a device key exists before the tunnel needs it
+
+            let manager = self.manager ?? NETunnelProviderManager()
+            let proto = NETunnelProviderProtocol()
+            proto.providerBundleIdentifier = Self.tunnelBundleID
+            proto.serverAddress = server.endpoint          // shown in iOS Settings → VPN
+            proto.providerConfiguration = [                // public data only, no secrets
+                "serverID": server.id,
+                "endpoint": server.endpoint,
+                "serverPublicKey": server.publicKey,
+                "clientAddresses": server.clientAddresses,
+                "dns": server.dns,
+            ]
+
+            manager.protocolConfiguration = proto
+            manager.localizedDescription = "Wavelength"
+            manager.isEnabled = true
+
+            try await manager.saveToPreferences()   // first time: iOS asks "Add VPN Configurations?"
+            try await manager.loadFromPreferences() // required after saving, or the first start can fail
+            self.manager = manager
+
+            try manager.connection.startVPNTunnel()
+        } catch {
+            lastError = error.localizedDescription
+        }
+    }
+
+    func disconnect() {
+        manager?.connection.stopVPNTunnel()
+    }
+
+    private func observeStatus() {
+        guard statusObserver == nil else { return }
+        statusObserver = NotificationCenter.default.addObserver(
+            forName: .NEVPNStatusDidChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshStatus() }
+        }
+    }
+
+    private func refreshStatus() {
+        status = manager?.connection.status ?? .invalid
+        connectedDate = manager?.connection.connectedDate
+    }
 }
 
 extension NEVPNStatus {

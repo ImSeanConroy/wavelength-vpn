@@ -21,6 +21,7 @@ struct DashboardView: View {
 
     @State private var showingLocations = false
     @State private var showingDetails = false
+    @State private var showingKey = false
 
     private var selectedServer: VPNServer? {
         ServerCatalog.server(id: selectedServerID)
@@ -62,6 +63,11 @@ struct DashboardView: View {
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
             }
+            .sheet(isPresented: $showingKey) {
+                SettingsView()
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+            }
         }
         .tint(AppTheme.ink)
         .task { await vpn.load() }
@@ -78,6 +84,13 @@ struct DashboardView: View {
                 .font(.system(.headline, design: .rounded))
                 .foregroundStyle(AppTheme.ink)
         }
+
+        ToolbarItem(placement: .topBarTrailing) {
+            Button("Device key", systemImage: "key") {
+                showingKey = true
+            }
+        }
+
     }
 
     // MARK: Status Header

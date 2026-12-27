@@ -10,7 +10,7 @@ import WireGuardKit
 import os
 
 final class PacketTunnelProvider: NEPacketTunnelProvider {
-    private let log = Logger(subsystem: "com.yourdomain.veil.tunnel", category: "tunnel")
+    private let log = Logger(subsystem: "com.yourdomain.Wavelength.tunnel", category: "tunnel")
 
     private lazy var adapter = WireGuardAdapter(with: self) { [log] _, message in
         log.debug("\(message, privacy: .public)")
@@ -73,6 +73,6 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         peer.allowedIPs = ["0.0.0.0/0", "::/0"].compactMap { IPAddressRange(from: $0) }
         peer.persistentKeepAlive = 25
 
-        return TunnelConfiguration(name: "VEIL", interface: interface, peers: [peer])
+        return TunnelConfiguration(name: "Wavelength", interface: interface, peers: [peer])
     }
 }

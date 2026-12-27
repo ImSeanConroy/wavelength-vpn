@@ -9,7 +9,7 @@ import Foundation
 import Security
 
 enum KeychainStore {
-    static let accessGroup = "group.com.imseanconroy.Wavelength"
+    static let accessGroup = "group.uk.co.imseanconroy.Wavelength"
     static let service = "com.imseanconroy.Wavelength.wireguard"
     static let deviceKeyAccount = "device-private-key"
 
