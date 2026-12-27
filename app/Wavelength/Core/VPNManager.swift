@@ -16,11 +16,13 @@ final class VPNManager {
     private(set) var connectedDate: Date?
     private(set) var downloadMbps: Double?
     private(set) var uploadMbps: Double?
+    private(set) var pingMs: Int?
     var lastError: String?
 
     @ObservationIgnored private var manager: NETunnelProviderManager?
     @ObservationIgnored private var statusObserver: NSObjectProtocol?
     @ObservationIgnored private var statsTask: Task<Void, Never>?
+    @ObservationIgnored private var pingTask: Task<Void, Never>?
 
     private static let tunnelBundleID = "uk.co.imseanconroy.Wavelength.WavelengthTunnel"
 
@@ -82,7 +84,13 @@ final class VPNManager {
     private func refreshStatus() {
         status = manager?.connection.status ?? .invalid
         connectedDate = manager?.connection.connectedDate
-        status == .connected ? startStatsPolling() : stopStatsPolling()
+        if status == .connected {
+            startStatsPolling()
+            startPinging()
+        } else {
+            stopStatsPolling()
+            stopPinging()
+        }
     }
 
     // MARK: Live speeds
@@ -90,16 +98,12 @@ final class VPNManager {
     private func startStatsPolling() {
         guard statsTask == nil, let session = manager?.connection as? NETunnelProviderSession else { return }
         statsTask = Task { [weak self] in
-            var previous: (stats: TrafficStats, time: ContinuousClock.Instant)?
             while !Task.isCancelled {
-                if let stats = await Self.fetchStats(from: session) {
-                    let now = ContinuousClock.now
-                    if let previous {
-                        let seconds = (now - previous.time) / .seconds(1)
-                        self?.downloadMbps = Self.mbps(stats.received, previous.stats.received, seconds)
-                        self?.uploadMbps = Self.mbps(stats.sent, previous.stats.sent, seconds)
-                    }
-                    previous = (stats, now)
+                if let stats = await Self.fetchStats(from: session),
+                   let connectedDate = self?.connectedDate {
+                    let seconds = Date().timeIntervalSince(connectedDate)
+                    self?.downloadMbps = Self.mbps(stats.received, seconds)
+                    self?.uploadMbps = Self.mbps(stats.sent, seconds)
                 }
                 try? await Task.sleep(for: .seconds(1))
             }
@@ -111,6 +115,35 @@ final class VPNManager {
         statsTask = nil
         downloadMbps = nil
         uploadMbps = nil
+    }
+
+    // MARK: Ping
+
+    private func startPinging() {
+        guard pingTask == nil, let gateway = tunnelGateway else { return }
+        pingTask = Task { [weak self] in
+            while !Task.isCancelled {
+                let milliseconds = await Task.detached { Pinger.ping(gateway) }.value
+                guard !Task.isCancelled else { break }
+                self?.pingMs = milliseconds.map { max(1, Int($0.rounded())) }
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+    }
+
+    private func stopPinging() {
+        pingTask?.cancel()
+        pingTask = nil
+        pingMs = nil
+    }
+
+    private var tunnelGateway: String? {
+        let settings = (manager?.protocolConfiguration as? NETunnelProviderProtocol)?.providerConfiguration
+        guard let addresses = settings?["clientAddresses"] as? [String], let ipv4 = addresses.first(where: { !$0.contains(":") }) else { return nil }
+        var parts = ipv4.split(separator: "/")[0].split(separator: ".").map(String.init)
+        guard parts.count == 4 else { return nil }
+        parts[3] = "1"
+        return parts.joined(separator: ".")
     }
 
     private static func fetchStats(from session: NETunnelProviderSession) async -> TrafficStats? {
@@ -125,9 +158,9 @@ final class VPNManager {
         }
     }
 
-    private static func mbps(_ current: UInt64, _ previous: UInt64, _ seconds: Double) -> Double {
-        guard seconds > 0, current >= previous else { return 0 }
-        return Double(current - previous) * 8 / seconds / 1_000_000
+    private static func mbps(_ bytes: UInt64, _ seconds: Double) -> Double {
+        guard seconds >= 1 else { return 0 }
+        return Double(bytes) * 8 / seconds / 1_000_000
     }
 }
 

@@ -2,13 +2,12 @@
 //  TrafficStats.swift
 //  Wavelength
 //
-//  Shared between the app and the tunnel: the tunnel reports WireGuard's
-//  byte counters, the app turns the change per second into speeds.
+//  Created by Sean Conroy on 27/12/2026.
 //
 
 import Foundation
 
-struct TrafficStats: Codable, Sendable {
+nonisolated struct TrafficStats: Codable, Sendable {
     static let requestMessage = Data("stats".utf8)
 
     var received: UInt64   // bytes downloaded through the tunnel

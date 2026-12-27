@@ -58,6 +58,7 @@ struct DashboardView: View {
                 LocationPickerView(
                     selectedServerID: $selectedServerID,
                     status: status,
+                    connectedPing: vpn.pingMs,
                     onDisconnect: vpn.disconnect
                 )
                 .presentationDetents([.medium, .large])
@@ -207,6 +208,14 @@ struct DashboardView: View {
                 }
 
                 Spacer(minLength: 8)
+
+                if let ping = vpn.pingMs {
+                    Text("\(ping) ms")
+                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(AppTheme.ink)
+                        .contentTransition(.numericText())
+                        .accessibilityLabel("Ping \(ping) milliseconds")
+                }
 
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))

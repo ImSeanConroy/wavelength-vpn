@@ -12,7 +12,10 @@ struct LocationPickerView: View {
 
     @Binding var selectedServerID: String
     let status: NEVPNStatus
+    let connectedPing: Int?
     let onDisconnect: () -> Void
+
+    @State private var pings: [String: Int] = [:]
 
     @Environment(\.dismiss) private var dismiss
 
@@ -43,6 +46,7 @@ struct LocationPickerView: View {
             }
             .scrollContentBackground(.hidden)
             .background(AppTheme.mist)
+            .task { await measurePings() }
             .navigationTitle("Locations")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -80,6 +84,10 @@ struct LocationPickerView: View {
             HStack(spacing: 14) {
                 ServerLabel(server: server)
                 Spacer(minLength: 8)
+                Text(ping(for: server).map { "\($0) ms" } ?? "–")
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(AppTheme.inkSoft)
+                    .contentTransition(.numericText())
                 Image(systemName: "checkmark")
                     .font(.body.weight(.semibold))
                     .foregroundStyle(AppTheme.ink)
@@ -92,5 +100,29 @@ struct LocationPickerView: View {
         .disabled(!canChange)
         .opacity(canChange || isSelected ? 1 : 0.5)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    // MARK: Ping
+
+    private func ping(for server: VPNServer) -> Int? {
+        if status == .connected, server.id == selectedServerID, let connectedPing {
+            return connectedPing
+        }
+        return pings[server.id]
+    }
+
+    private func measurePings() async {
+        await withTaskGroup(of: (String, Int?).self) { group in
+            for server in servers {
+                let id = server.id, host = server.host
+                group.addTask {
+                    let milliseconds = await Task.detached { Pinger.ping(host) }.value
+                    return (id, milliseconds.map { max(1, Int($0.rounded())) })
+                }
+            }
+            for await (id, ping) in group {
+                withAnimation { pings[id] = ping }
+            }
+        }
     }
 }

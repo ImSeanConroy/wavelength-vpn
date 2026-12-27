@@ -46,6 +46,26 @@ resource "aws_vpc_security_group_ingress_rule" "wireguard_ipv6" {
   cidr_ipv6         = "::/0"
 }
 
+resource "aws_vpc_security_group_ingress_rule" "ping_ipv4" {
+  region            = var.region
+  security_group_id = aws_security_group.vpn.id
+  description       = "Ping - latency in the app location list"
+  ip_protocol       = "icmp"
+  from_port         = 8
+  to_port           = 0
+  cidr_ipv4         = "0.0.0.0/0"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "ping_ipv6" {
+  region            = var.region
+  security_group_id = aws_security_group.vpn.id
+  description       = "Ping (IPv6) - latency in the app location list"
+  ip_protocol       = "icmpv6"
+  from_port         = 128
+  to_port           = 0
+  cidr_ipv6         = "::/0"
+}
+
 resource "aws_vpc_security_group_egress_rule" "all_ipv4" {
   region            = var.region
   security_group_id = aws_security_group.vpn.id
