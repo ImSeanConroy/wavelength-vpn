@@ -42,6 +42,18 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         adapter.stop { _ in completionHandler() }
     }
 
+    /// The app polls this once a second while connected to show live speeds.
+    override func handleAppMessage(_ messageData: Data, completionHandler: ((Data?) -> Void)?) {
+        guard messageData == TrafficStats.requestMessage else {
+            completionHandler?(nil)
+            return
+        }
+        adapter.getRuntimeConfiguration { configuration in
+            let stats = TrafficStats(runtimeConfiguration: configuration ?? "")
+            completionHandler?(try? JSONEncoder().encode(stats))
+        }
+    }
+
     /// Public server details come from the saved VPN configuration;
     /// the private key comes from the shared Keychain and is never stored in VPN preferences.
     private func makeConfiguration() throws -> TunnelConfiguration {

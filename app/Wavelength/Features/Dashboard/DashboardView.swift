@@ -181,6 +181,8 @@ struct DashboardView: View {
         VStack(spacing: 0) {
             locationRow
             Divider()
+            speedRow
+            Divider()
             detailsSection
         }
         .background(
@@ -215,6 +217,42 @@ struct DashboardView: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint("Shows all locations")
+    }
+
+    private var speedRow: some View {
+        HStack(spacing: 0) {
+            speed("Download", icon: "arrow.down", value: vpn.downloadMbps)
+            Divider()
+            speed("Upload", icon: "arrow.up", value: vpn.uploadMbps)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func speed(_ title: String, icon: String, value: Double?) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+
+            Label(title, systemImage: icon)
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.inkSoft)
+
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(value.map { String(format: "%.1f", $0) } ?? "–")
+                    .font(.title2.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(AppTheme.ink)
+                    .contentTransition(.numericText())
+
+                if value != nil {
+                    Text("Mbps")
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.inkSoft)
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .accessibilityElement(children: .combine)
     }
 
     private var detailsSection: some View {

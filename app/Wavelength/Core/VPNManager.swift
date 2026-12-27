@@ -14,10 +14,13 @@ import Observation
 final class VPNManager {
     private(set) var status: NEVPNStatus = .invalid
     private(set) var connectedDate: Date?
+    private(set) var downloadMbps: Double?
+    private(set) var uploadMbps: Double?
     var lastError: String?
 
     @ObservationIgnored private var manager: NETunnelProviderManager?
     @ObservationIgnored private var statusObserver: NSObjectProtocol?
+    @ObservationIgnored private var statsTask: Task<Void, Never>?
 
     private static let tunnelBundleID = "com.yourdomain.Wavelength.tunnel"
 
@@ -79,6 +82,52 @@ final class VPNManager {
     private func refreshStatus() {
         status = manager?.connection.status ?? .invalid
         connectedDate = manager?.connection.connectedDate
+        status == .connected ? startStatsPolling() : stopStatsPolling()
+    }
+
+    // MARK: Live speeds
+
+    private func startStatsPolling() {
+        guard statsTask == nil, let session = manager?.connection as? NETunnelProviderSession else { return }
+        statsTask = Task { [weak self] in
+            var previous: (stats: TrafficStats, time: ContinuousClock.Instant)?
+            while !Task.isCancelled {
+                if let stats = await Self.fetchStats(from: session) {
+                    let now = ContinuousClock.now
+                    if let previous {
+                        let seconds = (now - previous.time) / .seconds(1)
+                        self?.downloadMbps = Self.mbps(stats.received, previous.stats.received, seconds)
+                        self?.uploadMbps = Self.mbps(stats.sent, previous.stats.sent, seconds)
+                    }
+                    previous = (stats, now)
+                }
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+
+    private func stopStatsPolling() {
+        statsTask?.cancel()
+        statsTask = nil
+        downloadMbps = nil
+        uploadMbps = nil
+    }
+
+    private static func fetchStats(from session: NETunnelProviderSession) async -> TrafficStats? {
+        await withCheckedContinuation { continuation in
+            do {
+                try session.sendProviderMessage(TrafficStats.requestMessage) { data in
+                    continuation.resume(returning: data.flatMap { try? JSONDecoder().decode(TrafficStats.self, from: $0) })
+                }
+            } catch {
+                continuation.resume(returning: nil)
+            }
+        }
+    }
+
+    private static func mbps(_ current: UInt64, _ previous: UInt64, _ seconds: Double) -> Double {
+        guard seconds > 0, current >= previous else { return 0 }
+        return Double(current - previous) * 8 / seconds / 1_000_000
     }
 }
 
