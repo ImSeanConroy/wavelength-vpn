@@ -9,9 +9,11 @@ import SwiftUI
 
 @main
 struct WavelengthApp: App {
+    @State private var vpn = VPNManager()
+    
     var body: some Scene {
         WindowGroup {
-            DashboardView()
+            DashboardView().environment(vpn)
         }
     }
 }

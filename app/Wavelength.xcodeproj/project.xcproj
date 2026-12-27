@@ -14,6 +14,12 @@
     { "kind": "folder", "path": "Wavelength", "target-membership": [ "Wavelength" ] },
     {
       "kind": "group",
+      "name": "Frameworks",
+      "children": [
+        { "path": "<SDK>/System/Library/Frameworks/NetworkExtension.framework" },
+      ],
+    }, {
+      "kind": "group",
       "name": "Products",
       "children": [
         { "path": "<PRODUCTS>/Wavelength.app", "id": "326FB34E30DE626E00C2C8FB", "type": "wrapper.application", "index": false },
@@ -30,6 +36,11 @@
         "compile-sources",
         "frameworks",
         "resources",
+        {
+          "kind": "copy",
+          "name": "Embed Foundation Extensions",
+          "bundle-base-path": "plugins-directory",
+        },
       ],
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
