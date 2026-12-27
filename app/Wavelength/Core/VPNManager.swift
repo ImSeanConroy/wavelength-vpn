@@ -22,7 +22,7 @@ final class VPNManager {
     @ObservationIgnored private var statusObserver: NSObjectProtocol?
     @ObservationIgnored private var statsTask: Task<Void, Never>?
 
-    private static let tunnelBundleID = "com.yourdomain.Wavelength.tunnel"
+    private static let tunnelBundleID = "uk.co.imseanconroy.Wavelength.WavelengthTunnel"
 
     /// Load the existing Wavelength configuration (if any) and start observing status.
     func load() async {

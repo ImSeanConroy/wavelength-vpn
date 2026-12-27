@@ -10,7 +10,7 @@ import WireGuardKit
 import os
 
 final class PacketTunnelProvider: NEPacketTunnelProvider {
-    private let log = Logger(subsystem: "com.yourdomain.Wavelength.tunnel", category: "tunnel")
+    private let log = Logger(subsystem: "uk.co.imseanconroy.Wavelength.WavelengthTunnel", category: "tunnel")
 
     private lazy var adapter = WireGuardAdapter(with: self) { [log] _, message in
         log.debug("\(message, privacy: .public)")
