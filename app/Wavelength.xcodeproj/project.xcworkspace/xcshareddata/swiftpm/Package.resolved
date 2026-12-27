@@ -1,0 +1,15 @@
+{
+  "originHash" : "18dbc674733675d712a95ec5e7e218c774dbd7707041983b0696f328f7ff107a",
+  "pins" : [
+    {
+      "identity" : "wireguard-apple",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ImSeanConroy/wireguard-apple",
+      "state" : {
+        "branch" : "master",
+        "revision" : "fc88d55654a283b08e10ac51396b53b1a4b63d76"
+      }
+    }
+  ],
+  "version" : 3
+}

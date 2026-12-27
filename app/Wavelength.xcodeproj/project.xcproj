@@ -10,19 +10,44 @@
       "Base",
     ],
   },
+  "packages": [
+    {
+      "kind": "remote",
+      "repository": "https://github.com/ImSeanConroy/wireguard-apple",
+      "version": {
+        "branch": "master",
+      },
+    },
+  ],
   "files": [
+    { "kind": "folder", "path": "Shared", "target-membership": [ "Wavelength", "WavelengthTunnel", "WireGuardGoBridgeiOS" ] },
     { "kind": "folder", "path": "Wavelength", "target-membership": [ "Wavelength" ] },
     {
+      "kind": "folder",
+      "path": "WavelengthTunnel",
+      "target-membership": [
+        "WavelengthTunnel",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "WavelengthTunnel",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
       "kind": "group",
       "name": "Frameworks",
       "children": [
-        { "path": "<SDK>/System/Library/Frameworks/NetworkExtension.framework" },
+        { "path": "<SDK>/System/Library/Frameworks/NetworkExtension.framework", "target-membership": [ "WavelengthTunnel/frameworks" ] },
       ],
     }, {
       "kind": "group",
       "name": "Products",
       "children": [
         { "path": "<PRODUCTS>/Wavelength.app", "id": "326FB34E30DE626E00C2C8FB", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/WavelengthTunnel.appex", "id": "32A505C930E159A1007563B2", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Wavelength/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
       ],
     },
   ],
@@ -32,6 +57,9 @@
       "id": "326FB34D30DE626E00C2C8FB",
       "product": "Products/Wavelength.app",
       "product-type": "application",
+      "dependencies": [
+        "WavelengthTunnel",
+      ],
       "build-phases": [
         "compile-sources",
         "frameworks",
@@ -53,8 +81,7 @@
         "INFOPLIST_KEY_UIApplicationSceneManifest_Generation": "YES",
         "INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents": "YES",
         "INFOPLIST_KEY_UILaunchScreen_Generation": "YES",
-        "INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad": "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight",
-        "INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone": "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight",
+        "INFOPLIST_KEY_UISupportedInterfaceOrientations": "UIInterfaceOrientationPortrait",
         "LD_RUNPATH_SEARCH_PATHS": [
           "$(inherited)",
           "@executable_path/Frameworks",
@@ -63,6 +90,10 @@
         "PRODUCT_BUNDLE_IDENTIFIER": "uk.co.imseanconroy.Wavelength",
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "STRING_CATALOG_GENERATE_SYMBOLS": "YES",
+        "SUPPORTED_PLATFORMS": "iphoneos iphonesimulator",
+        "SUPPORTS_MACCATALYST": "NO",
+        "SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD": "NO",
+        "SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD": "NO",
         "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
         "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
         "SWIFT_EMIT_LOC_STRINGS": "YES",
@@ -70,6 +101,71 @@
         "SWIFT_VERSION": "5.0",
         "TARGETED_DEVICE_FAMILY": "1,2",
       },
+    }, {
+      "name": "WavelengthTunnel",
+      "id": "32A505C830E159A1007563B2",
+      "product": "Products/WavelengthTunnel.appex",
+      "product-type": "app-extension",
+      "dependencies": [
+        "WireGuardGoBridgeiOS",
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "package-product-members": [
+        {
+          "package": "wireguard-apple",
+          "product-name": "WireGuardKit",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
+      "build-settings": {
+        "CODE_SIGN_ENTITLEMENTS": "WavelengthTunnel/WavelengthTunnel.entitlements",
+        "CODE_SIGN_STYLE": "Automatic",
+        "CURRENT_PROJECT_VERSION": "1",
+        "DEVELOPMENT_TEAM": "28PW3Z7VAA",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "WavelengthTunnel/Info.plist",
+        "INFOPLIST_KEY_CFBundleDisplayName": "WavelengthTunnel",
+        "INFOPLIST_KEY_NSHumanReadableCopyright": "",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/Frameworks",
+          "@executable_path/../../Frameworks",
+        ],
+        "MARKETING_VERSION": "1.0",
+        "PRODUCT_BUNDLE_IDENTIFIER": "uk.co.imseanconroy.Wavelength.WavelengthTunnel",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "SKIP_INSTALL": "YES",
+        "STRING_CATALOG_GENERATE_SYMBOLS": "YES",
+        "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
+        "SWIFT_EMIT_LOC_STRINGS": "YES",
+        "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
+        "SWIFT_VERSION": "5.0",
+        "TARGETED_DEVICE_FAMILY": "1,2",
+      },
+    }, {
+      "name": "WireGuardGoBridgeiOS",
+      "id": "32A505D830E15AF3007563B2",
+      "kind": "external-build-system",
+      "build-settings": {
+        "CODE_SIGN_STYLE": "Automatic",
+        "DEBUGGING_SYMBOLS[config=Debug]": "YES",
+        "DEBUG_INFORMATION_FORMAT[config=Debug]": "dwarf",
+        "DEBUG_INFORMATION_FORMAT[config=Release]": "dwarf-with-dsym",
+        "DEVELOPMENT_TEAM": "28PW3Z7VAA",
+        "GCC_GENERATE_DEBUGGING_SYMBOLS[config=Debug]": "YES",
+        "GCC_OPTIMIZATION_LEVEL[config=Debug]": "0",
+        "OTHER_CFLAGS": "",
+        "OTHER_LDFLAGS": "",
+        "PATH": "$(PATH):/opt/homebrew/bin",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+      },
+      "build-tool-path": "/usr/bin/make",
+      "build-tool-arguments": "$(ACTION)",
+      "build-tool-working-directory": "$(BUILD_DIR)/../../SourcePackages/checkouts/wireguard-apple/Sources/WireGuardKitGo",
     },
   ],
   "build-settings": {
